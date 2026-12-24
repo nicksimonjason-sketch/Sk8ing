@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sk8ing</string>
+    <color name="tinta">#161D2B</color>
+    <color name="amarelo">#FFD23F</color>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/tinta</item>
+        <item name="android:statusBarColor">@color/tinta</item>
+        <item name="android:navigationBarColor">@color/tinta</item>
+        <item name="android:colorAccent">@color/amarelo</item>
+    </style>
+</resources>
