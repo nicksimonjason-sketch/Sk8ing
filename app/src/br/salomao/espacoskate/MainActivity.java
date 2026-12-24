@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.AtomicFile;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -40,6 +41,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private TelaCheia telaCheia;
     private AtomicFile arquivo;
+    private final long aberto = SystemClock.elapsedRealtime();
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -97,6 +99,13 @@ public class MainActivity extends Activity {
     }
 
     private class Cliente extends WebViewClient {
+        /** Se o Android encerrar o processo da página (falta de memória), recarrega em vez de fechar o app. */
+        @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+            if (SystemClock.elapsedRealtime() - aberto > 10000) recreate();
+            else { aviso("Não deu pra abrir. Atualize o Android System WebView na Play Store."); finish(); }
+            return true;
+        }
+
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
             if (!HOST.equals(u.getHost())) return null;

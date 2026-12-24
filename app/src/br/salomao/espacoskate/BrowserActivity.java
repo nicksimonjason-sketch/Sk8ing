@@ -93,6 +93,11 @@ public class BrowserActivity extends Activity {
         };
         web.setWebChromeClient(telaCheia);
         web.setWebViewClient(new WebViewClient() {
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                finish();
+                return true;
+            }
+
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String e = r.getUrl().getScheme();
                 return !"https".equals(e) && !"http".equals(e); // ignora intent:// e afins
