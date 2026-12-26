@@ -62,7 +62,7 @@ const urlMapaDentro=p=>'https://www.google.com/maps?output=embed&hl=pt-BR&q='+en
 function youtube(v){
   const u=new URL(v.url);if(!/youtube\.com$/.test(u.hostname))return null;
   const l=u.searchParams.get('list'),id=u.searchParams.get('v');
-  const extra='playsinline=1&rel=0&hl=pt-BR'+(v.idioma==='EN'?'&cc_load_policy=1&cc_lang_pref=pt':'');
+  const extra='playsinline=1&rel=0&hl=pt-BR';
   return l?{embed:`https://www.youtube.com/embed/videoseries?list=${l}&${extra}`}:{embed:`https://www.youtube.com/embed/${id}?${extra}`,capa:`https://i.ytimg.com/vi/${id}/mqdefault.jpg`};
 }
 
@@ -129,7 +129,7 @@ function cartaoPico(p){
 }
 function linhaVideo(v){
   const y=youtube(v);
-  return `<button class="vid" data-a="video" data-v="${v.id}"><span class="capa">${y&&y.capa?`<img src="${y.capa}" alt="" loading="lazy">`:''}${I.play}</span><span class="t"><b>${esc(v.titulo)}</b><small>${esc(v.autor)}<br>${v.fonte} · ${v.idioma==='PT'?'em português':'em inglês'}</small></span></button>`;
+  return `<button class="vid" data-a="video" data-v="${v.id}"><span class="capa">${y&&y.capa?`<img src="${y.capa}" alt="" loading="lazy">`:''}${I.play}</span><span class="t"><b>${esc(v.titulo)}</b><small>${esc(v.autor)}<br>${v.fonte} · ${v.idioma==='PT'?'em português':'dublagem automática'}</small></span></button>`;
 }
 const grupo=x=>`<div class="cartao">${x}</div>`;
 const linhaManobra=m=>{const s=minha(m.id);return `<button class="linha" data-a="manobra" data-v="${m.id}"><span><b>${esc(m.nome)}</b><small>${m.categoria===m.nivel?`${m.passos.length} passos`:`${m.categoria} · ${m.passos.length} passos`}</small></span>${s?`<span class="selo ${['','am','ok'][s.status]}">${STATUS[s.status]}</span>`:''}</button>`};
@@ -179,20 +179,20 @@ manobra({id}){
   <section class="bloco"><h2>Videoaulas</h2>${m.videos.length?grupo(m.videos.map(v=>linhaVideo(video(v))).join('')):''}<button class="bt sec" data-a="buscar" data-q="${esc('como mandar '+m.nome+' skate')}">Buscar mais vídeos no YouTube</button></section>
   ${px?`<button class="lk" data-a="manobra" data-v="${px.id}" data-troca="1">Próxima: ${esc(px.nome)}</button>`:''}</div>`},
 videos(){
-  const f={todas:()=>1,pt:v=>v.idioma==='PT',insta:v=>v.fonte==='Instagram',iq:v=>/Skate IQ/.test(v.autor)}[F.videos];
+  const f={todas:()=>1,pt:v=>v.idioma==='PT',insta:v=>v.fonte==='Instagram',iq:v=>v.idioma==='EN'}[F.videos];
   const bl=(t,l,x='')=>l.length?`<section class="bloco"><h2>${t} · ${l.length} videoaulas</h2>${x}${grupo(l.map(linhaVideo).join(''))}</section>`:'';
   const l=VIDEOS.filter(f);
   return `<header class="topo"><h1>Videoaulas</h1><p>Tutoriais em português de canais brasileiros primeiro. Toca pra assistir aqui no app.</p></header><div class="corpo">
   <form class="par" data-f="busca" style="grid-template-columns:1fr auto"><input name="q" type="search" aria-label="Buscar vídeos de skate no YouTube" placeholder="Buscar no YouTube" enterkeyhint="search"><button class="bt" style="width:auto">Buscar</button></form>
-  ${chips('videos',[['todas','Todas'],['pt','Em português'],['insta','Instagram'],['iq','Skate IQ (inglês)']])}
+  ${chips('videos',[['todas','Todas'],['pt','Em português'],['insta','Instagram'],['iq','Dublados']])}
   ${navigator.onLine?'':'<p class="vazio">Sem internet: os vídeos precisam de conexão. O passo a passo das manobras funciona offline.</p>'}
-  ${bl('Em português',l.filter(v=>v.idioma==='PT'))}${bl('Skate IQ, em inglês',l.filter(v=>v.idioma==='EN'),'<p class="suave">Canal dos Estados Unidos, do coach Mitchie Brusco. Pra acompanhar, ative a legenda automática em português no player.</p>')}</div>`},
+  ${bl('Em português',l.filter(v=>v.idioma==='PT'))}${bl('Dublados pelo app',l.filter(v=>v.idioma==='EN'),'<p class="suave">Aulas gringas sem equivalente em português. O app puxa a dublagem do YouTube ou narra em português com a voz do celular.</p>')}</div>`},
 video({id}){
   const v=video(id),y=youtube(v),ms=MANOBRAS.filter(m=>m.videos.includes(id));
-  return `${barra(v.titulo)}${y?(navigator.onLine?`<div class="player"><iframe title="${esc(v.titulo)}" src="${esc(y.embed)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:'<div class="corpo"><p class="vazio">Sem internet. Conecta e abre o vídeo de novo.</p></div>'):''}
-  <div class="corpo"><section class="bloco"><div><h2>${esc(v.titulo)}</h2><p class="suave">${esc(v.autor)} · ${v.idioma==='PT'?'em português':'em inglês'}</p></div>
-  ${v.desc?`<p>${esc(v.desc)}</p>`:''}${v.idioma==='EN'?'<p class="dica">Pra legenda em português: engrenagem do player, Legendas, Traduzir automaticamente, Português.</p>':''}
-  ${y?'':`<button class="bt" data-a="assistir" data-v="${id}">Assistir ${v.fonte==='Sikana'?'na Sikana':'no Instagram'}</button>`}
+  return `${barra(v.titulo)}${y&&v.idioma==='PT'?(navigator.onLine?`<div class="player"><iframe title="${esc(v.titulo)}" src="${esc(y.embed)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:'<div class="corpo"><p class="vazio">Sem internet. Conecta e abre o vídeo de novo.</p></div>'):''}
+  <div class="corpo"><section class="bloco"><div><h2>${esc(v.titulo)}</h2><p class="suave">${esc(v.autor)} · ${v.idioma==='PT'?'em português':'original em inglês'}</p></div>
+  ${v.desc?`<p>${esc(v.desc)}</p>`:''}${v.idioma==='EN'?'<p class="dica">O app puxa a dublagem em português do YouTube. Se o vídeo não tiver, a voz do celular narra em português.</p>':''}
+  ${y&&v.idioma==='PT'?'':`<button class="bt" data-a="assistir" data-v="${id}">${y?'Assistir em português':v.fonte==='Sikana'?'Assistir na Sikana':'Assistir no Instagram'}</button>`}
   <button class="bt sec" data-a="fora" data-v="${esc(v.url)}">Abrir no app ${v.fonte==='Sikana'?'do navegador':'do '+v.fonte}</button></section>
   ${ms.length?`<section class="bloco"><h2>Passo a passo</h2>${grupo(ms.map(linhaManobra).join(''))}</section>`:''}</div>`},
 role(){
@@ -213,7 +213,7 @@ role(){
 sobre(){
   return `${barra('Sobre o aplicativo')}<div class="corpo"><section class="bloco"><h1>Sk8ing</h1><p>Picos de Salvador, manobras passo a passo, videoaulas e o registro do seu rolê.</p>
   <p>Criado por <b>Salomão Brito</b>.<br>© 2026 Salomão Brito. Todos os direitos reservados.</p>
-  <p class="suave">Vídeos, fotos e marcas de terceiros pertencem aos seus donos. Previsão do tempo: Open-Meteo.com.</p><p class="suave">Versão 1.3</p></section></div>`}
+  <p class="suave">Vídeos, fotos e marcas de terceiros pertencem aos seus donos. Previsão do tempo: Open-Meteo.com.</p><p class="suave">Versão 1.4</p></section></div>`}
 };
 
 /* ---------- Folha (formulários e confirmação) ---------- */
@@ -265,12 +265,12 @@ function apagar(texto,fn){const antes=JSON.stringify(D);fn();if(salvar())avisar(
 
 /* ---------- Ações ---------- */
 function atualizarReg(){const v=atual(),e=$('#reg');if(e&&v.t==='pico')e.innerHTML=blocoRegistro(v.id);else if(e&&v.t==='manobra'){const m=minha(v.id);e.innerHTML=seg(v.id,m?m.status:-1)}else pintar()}
-const buscarVideos=q=>navegar('https://m.youtube.com/results?search_query='+encodeURIComponent(q),'Busca: '+q);
+const buscarVideos=q=>navegar('https://m.youtube.com/results?hl=pt-BR&gl=BR&persist_hl=1&persist_gl=1&search_query='+encodeURIComponent(/portugu/i.test(q)?q:q+' em português'),'Busca: '+q);
 const A={
   aba:d=>aba(d.v),voltar,sobre:()=>ir({t:'sobre'}),filtro(d){F[d.g]=d.v;const c=$('.chips'),x=c.scrollLeft;pintar();$('.chips').scrollLeft=x},
   pico:d=>ir({t:'pico',id:d.v}),manobra(d){if(d.troca)pilha.pop();ir({t:'manobra',id:d.v})},
   video(d){ir({t:'video',id:d.v})},
-  assistir(d){const v=video(d.v);navegar(v.fonte==='Instagram'?v.url+'embed/':v.url,v.titulo)},
+  assistir(d){const v=video(d.v),y=youtube(v);if(y)return navegar(y.embed+'&autoplay=1&cc_load_policy=1&cc_lang_pref=pt',v.titulo);navegar(v.fonte==='Instagram'?v.url+'embed/':v.url,v.titulo)},
   fora:d=>fora(d.v),link:d=>navegar(d.v,d.t),rota:d=>fora(urlMapa(pico(d.v))),buscar:d=>buscarVideos(d.q),
   proximo(d){const e=escolhido();D.proximo=e&&e.id===d.v?null:{data:proximoSabado(),pico:d.v};if(salvar())avisar(D.proximo?'Sábado marcado':'Sábado desmarcado');atualizarReg()},
   fav(d){const r=mexer(d.v);r.fav=!r.fav;salvar();atualizarReg()},

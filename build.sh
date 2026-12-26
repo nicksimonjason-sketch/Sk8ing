@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 SDK="${ANDROID_HOME:-/root/android-sdk}"; BT="$SDK/build-tools/35.0.0"; JAR="$SDK/platforms/android-35/android.jar"
-VC="${VERSION_CODE:-4}"; VN="${VERSION_NAME:-1.3}"
+VC="${VERSION_CODE:-5}"; VN="${VERSION_NAME:-1.4}"
 KEY="${KEYSTORE:-chave-assinatura.jks}"; PASS="${KEYSTORE_PASS:-espacoskate}"
 rm -rf build; mkdir -p build/{gen,classes,dex}
 "$BT/aapt2" compile --dir app/res -o build/res.zip

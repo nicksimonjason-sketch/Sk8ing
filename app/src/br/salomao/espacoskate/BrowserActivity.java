@@ -21,6 +21,7 @@ public class BrowserActivity extends Activity {
     private WebView web;
     private TelaCheia telaCheia;
     private String inicial;
+    private Dublagem dublagem;
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
@@ -64,6 +65,19 @@ public class BrowserActivity extends Activity {
         ProgressBar carga = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         raiz.addView(carga, new LinearLayout.LayoutParams(-1, dp(3)));
 
+        LinearLayout faixa = new LinearLayout(this);
+        faixa.setGravity(Gravity.CENTER_VERTICAL);
+        faixa.setVisibility(View.GONE);
+        TextView estado = new TextView(this);
+        estado.setTextColor(0xFFFFFFFF);
+        estado.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        estado.setPadding(dp(16), dp(10), dp(8), dp(10));
+        estado.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        TextView botaoVoz = botao("", "Ligar ou desligar a narração em português");
+        faixa.addView(estado, new LinearLayout.LayoutParams(0, -2, 1));
+        faixa.addView(botaoVoz);
+        raiz.addView(faixa);
+
         web = new WebView(this);
         raiz.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
         TelaCheia.margens(raiz);
@@ -73,12 +87,14 @@ public class BrowserActivity extends Activity {
             String atual = web.getUrl();
             // Na página de incorporação do Instagram, o link externo é o reel em si.
             String u = atual == null || !atual.startsWith("http") ? externo : atual;
-            MainActivity.abrirFora(this, Uri.parse(u.replaceFirst("(instagram\\.com/reel/[^/]+/)embed/?.*", "$1")));
+            MainActivity.abrirFora(this, Uri.parse(u.replaceFirst("(instagram\\.com/reel/[^/]+/)embed/?.*", "$1")
+                    .replaceFirst("youtube\\.com/embed/([\\w-]+).*", "youtube.com/watch?v=$1")));
         });
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setBuiltInZoomControls(true);
@@ -113,12 +129,23 @@ public class BrowserActivity extends Activity {
                         "text/html", "utf-8", null);
             }
         });
-        web.loadUrl(inicial);
+        dublagem = new Dublagem(this, web, (texto, temVoz, ligada) -> {
+            faixa.setVisibility(texto == null ? View.GONE : View.VISIBLE);
+            if (texto != null && !texto.contentEquals(estado.getText())) estado.setText(texto);
+            botaoVoz.setVisibility(temVoz ? View.VISIBLE : View.GONE);
+            botaoVoz.setText(ligada ? "Desligar voz" : "Ligar voz");
+        });
+        botaoVoz.setOnClickListener(v -> dublagem.alternarVoz());
+        // O player incorporado do YouTube só toca se souber de onde foi aberto.
+        java.util.Map<String, String> cab = new java.util.HashMap<>();
+        cab.put("Accept-Language", "pt-BR,pt;q=0.9");
+        if (inicial.contains("youtube.com/embed/")) cab.put("Referer", "https://" + MainActivity.HOST + "/");
+        web.loadUrl(inicial, cab);
     }
 
-    @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
-    @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
+    @Override protected void onPause() { if (web != null) { dublagem.pausar(); web.onPause(); } super.onPause(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) { web.onResume(); dublagem.iniciar(); } }
+    @Override protected void onDestroy() { if (web != null) { dublagem.encerrar(); web.destroy(); } super.onDestroy(); }
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {

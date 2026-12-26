@@ -27,9 +27,12 @@ const A=path.join(__dirname,'../app/assets'),out=process.argv[2];
  await q('nav [data-v=manobras]').click();assert.equal(await q('.linha').count(),29);await foto(p,'3');await semRolagem();
  for(const id of await p.evaluate(()=>MANOBRAS.map(m=>m.id))){await q(`.linha[data-v="${id}"]`).click();assert(await q('.passos li').count()>=4);await semRolagem();await q('[data-a=voltar]').click()}
  await q('.linha[data-v=ollie]').click();await q('.seg [data-s="1"]').click();assert.equal((await d()).manobras[0].status,1);await foto(p,'4');
- await q('.vid').last().click();assert.match(await q('.player iframe').getAttribute('src'),/embed\/hnqg_fkBkNM.*cc_lang_pref=pt/);await foto(p,'5');
- await q('nav [data-v=videos]').click();assert.equal(await q('.vid').count(),15);await foto(p,'6');
- for(const [f,n] of [['pt',10],['insta',5],['iq',5],['todas',15]]){await q(`[data-a=filtro][data-v=${f}]`).click();assert.equal(await q('.vid').count(),n,f)}
+ await q('.vid').last().click();assert.equal(await q('.player').count(),0);await p.evaluate(()=>{window.Nativo={navegar:(t,u)=>window.aberto=u}});await q('[data-a=assistir]').click();assert.match(await p.evaluate(()=>{delete window.Nativo;return aberto}),/embed\/hnqg_fkBkNM.*hl=pt-BR.*autoplay=1.*cc_lang_pref=pt/);await foto(p,'5');
+ await q('nav [data-v=videos]').click();assert.equal(await q('.vid').count(),32);await foto(p,'6');
+ for(const [f,n] of [['pt',25],['insta',5],['iq',7],['todas',32]]){await q(`[data-a=filtro][data-v=${f}]`).click();assert.equal(await q('.vid').count(),n,f)}
+ // toda manobra tem videoaula, com as em português primeiro
+ assert.deepEqual(await p.evaluate(()=>MANOBRAS.filter(m=>!m.videos.length||m.videos.map(video).some((v,i,l)=>i&&v.idioma==='PT'&&l[i-1].idioma==='EN')).map(m=>m.id)),[]);
+ await q('.vid[data-v=yt-aOzaLK-yv_A]').click();assert.match(await q('.player iframe').getAttribute('src'),/embed\/aOzaLK-yv_A/);
  await q('nav [data-v=role]').click();await q('[data-a=novaSessao]').click();
  await q('[name=pico]').selectOption('usb');await q('[name=min]').fill('90');await q('[data-a=treino]').first().click();await foto(p,'7');await q('#folha .bt:not(.sec)').click();
  s=await d();assert.equal(s.sessoes.length,1);assert.equal(s.picos.usb.visitado,true);assert.deepEqual(s.sessoes[0].treino,['Ollie']);

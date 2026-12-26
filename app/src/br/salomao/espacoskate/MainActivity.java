@@ -32,7 +32,7 @@ import java.util.UUID;
 
 public class MainActivity extends Activity {
     // Domínio reservado pelo Android para conteúdo embutido: dá origem https aos players de vídeo.
-    private static final String HOST = "appassets.androidplatform.net";
+    static final String HOST = "appassets.androidplatform.net";
     private static final int EXPORTAR = 1, IMPORTAR = 2;
     private static final int LIMITE_BACKUP = 5 * 1024 * 1024;
 
