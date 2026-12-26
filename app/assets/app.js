@@ -7,7 +7,7 @@ const STATUS=['Quero aprender','Treinando','Dominada'];
 const SUGESTOES=['ollie','pop-shove-it','frontside-180','backside-180','kickflip','heelflip','manual','50-50-grind','boardslide','drop-in','rock-to-fakie','axle-stall'];
 
 /* ---------- Dados do usuário ---------- */
-const VAZIO=()=>({v:1,picos:{suburbio:{fav:true}},proprios:[],proximo:null,sessoes:[],manobras:[],metas:[]});
+const VAZIO=()=>({v:1,picos:{},proprios:[],proximo:null,sessoes:[],manobras:[],metas:[]});
 let podeSalvar=true;
 function normalizar(d){
   if(!d||typeof d!=='object'||d.v!==1)throw new Error('formato');
@@ -53,7 +53,7 @@ const dataBr=(s,o)=>deIso(s).toLocaleDateString('pt-BR',o||{weekday:'short',day:
 const dur=m=>m<60?`${m} min`:`${Math.floor(m/60)}h${m%60?p2(m%60):''}`;
 function proximoSabado(agora=new Date()){
   const d=new Date(agora.getFullYear(),agora.getMonth(),agora.getDate());
-  let f=(6-d.getDay()+7)%7;if(f===0&&agora.getHours()>=12)f=7;
+  let f=(6-d.getDay()+7)%7;if(f===0&&agora.getHours()>=18)f=7;
   d.setDate(d.getDate()+f);return iso(d);
 }
 const escolhido=()=>D.proximo&&D.proximo.data===proximoSabado()?pico(D.proximo.pico):null;
@@ -76,7 +76,7 @@ async function buscarTempo(){
     const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=-12.97&longitude=-38.50&hourly=temperature_2m,precipitation_probability,wind_speed_10m&timezone=America%2FBahia&forecast_days=8');
     if(!r.ok)throw 0;
     const h=(await r.json()).hourly,sab=proximoSabado();
-    const horas=[10,11,12].map(x=>{const i=h.time.indexOf(`${sab}T${x}:00`);if(i<0)throw 0;return{h:x,t:h.temperature_2m[i],c:h.precipitation_probability[i],v:h.wind_speed_10m[i]}});
+    const horas=[9,12,16].map(x=>{const i=h.time.indexOf(`${sab}T${p2(x)}:00`);if(i<0)throw 0;return{h:x,t:h.temperature_2m[i],c:h.precipitation_probability[i],v:h.wind_speed_10m[i]}});
     tempo={sab,em:Date.now(),horas};localStorage.setItem('tempo',JSON.stringify(tempo));
     const e=$('#tempo');if(e)e.innerHTML=htmlTempo();
   }catch(e){}
@@ -121,10 +121,10 @@ const barra=t=>`<div class="barra"><button data-a="voltar" aria-label="Voltar">$
 const chips=(g,ops)=>`<div class="chips">${ops.map(([k,n])=>`<button class="chip" data-a="filtro" data-g="${g}" data-v="${k}" aria-pressed="${F[g]===k}">${n}</button>`).join('')}</div>`;
 
 /* ---------- Telas ---------- */
-const FP={todos:()=>1,perto:p=>p.tags.includes('perto'),street:p=>p.tags.includes('street')||/street|plaza/i.test(p.tipo),bowl:p=>p.tags.includes('bowl')||/bowl|park/i.test(p.tipo),flat:p=>p.tags.includes('flat')||/flat/i.test(p.tipo),fav:p=>reg(p.id).fav,novos:p=>!reg(p.id).visitado};
+const FP={todos:()=>1,street:p=>p.tags.includes('street')||/street|plaza/i.test(p.tipo),bowl:p=>p.tags.includes('bowl')||/bowl|park/i.test(p.tipo),flat:p=>p.tags.includes('flat')||/flat/i.test(p.tipo),fav:p=>reg(p.id).fav,novos:p=>!reg(p.id).visitado};
 function cartaoPico(p){
   const r=reg(p.id);
-  const s=[p.tags.includes('perto')&&'<span class="selo am">Perto da sua base</span>',r.fav&&'<span class="selo">★ Favorito</span>',r.visitado&&'<span class="selo ok">Já andei</span>',r.nota&&`<span class="selo">Nota ${r.nota}/5</span>`].filter(Boolean).join('');
+  const s=[r.fav&&'<span class="selo">★ Favorito</span>',r.visitado&&'<span class="selo ok">Já andei</span>',r.nota&&`<span class="selo">Nota ${r.nota}/5</span>`].filter(Boolean).join('');
   return `<button class="cartao" data-a="pico" data-v="${esc(p.id)}">${p.foto?`<img src="${p.foto}" alt="${esc(p.alt)}">`:''}<div class="in"><h3>${esc(p.nome)}</h3><p class="suave">${esc([p.bairro,p.tipo].filter(Boolean).join(' · '))}</p>${s?`<div class="selos">${s}</div>`:''}</div></button>`;
 }
 function linhaVideo(v){
@@ -145,18 +145,17 @@ const TELAS={
 picos(){
   const s=proximoSabado(),e=escolhido(),l=picos().filter(FP[F.picos]);
   const mens={fav:'Nenhum favorito ainda. Abre um pico e toca em Favoritar.',novos:'Você já andou em todos os picos da lista.'};
-  return `<header class="topo"><span class="placa">Próximo rolê: ${dataBr(s,{weekday:'long',day:'numeric',month:'long'})}, 10h–12h</span>
+  return `<header class="topo"><span class="placa">Próximo rolê: ${dataBr(s,{weekday:'long',day:'numeric',month:'long'})}</span>
   ${e?`<h1 class="grande">Sábado: ${esc(e.nome)}</h1><div class="par"><button class="bt" data-a="rota" data-v="${esc(e.id)}">Como chegar</button><button class="bt sec" data-a="pico" data-v="${esc(e.id)}">Ver o pico</button></div>`
-  :`<h1 class="grande">Onde vai ser o rolê, Salomão?</h1><p>Abre um pico e marca onde vai ser o sábado.</p>`}
+  :`<h1 class="grande">Onde vai ser o rolê?</h1><p>Abre um pico e marca onde vai ser o sábado.</p>`}
   <div id="tempo" style="display:grid;gap:10px">${htmlTempo()}</div></header>
-  <div class="corpo"><section class="bloco"><h2>Pistas e picos de Salvador</h2>${chips('picos',[['todos','Todos'],['perto','Perto da base'],['street','Street'],['bowl','Bowl / Park'],['flat','Flat'],['fav','★ Favoritos'],['novos','Não visitados']])}
+  <div class="corpo"><section class="bloco"><h2>Pistas e picos de Salvador</h2>${chips('picos',[['todos','Todos'],['street','Street'],['bowl','Bowl / Park'],['flat','Flat'],['fav','★ Favoritos'],['novos','Não visitados']])}
   <div class="lista">${l.map(cartaoPico).join('')||`<p class="vazio">${mens[F.picos]||'Nenhum pico neste filtro.'}</p>`}</div></section>
   <button class="bt sec" data-a="novoPico">Adicionar um pico que você conhece</button></div>`},
 pico({id}){
   const p=pico(id);
   return `${barra(p.nome)}${p.foto?`<img src="${p.foto}" alt="${esc(p.alt)}" style="display:block;width:100%;max-height:300px;object-fit:cover">`:''}
   <div class="corpo"><section class="bloco"><div><h1>${esc(p.nome)}</h1><p class="suave">${esc([p.bairro,p.tipo].filter(Boolean).join(' · '))}</p></div>
-  ${p.tags.includes('perto')?'<div class="selos"><span class="selo am">Perto da sua base</span></div>':''}
   ${p.desc?`<p>${esc(p.desc)}</p>`:''}${p.dica?`<p class="nota">${esc(p.dica)}</p>`:''}</section>
   <section class="bloco"><div class="bloco" id="reg">${blocoRegistro(id)}</div><label>Sua anotação<textarea data-c="anot" data-v="${esc(id)}" placeholder="Piso, movimento, melhor horário…">${esc(reg(id).anot)}</textarea></label></section>
   <section class="bloco"><h2>Como chegar</h2>${p.onde?`<p>${esc(p.onde)}</p>`:''}${p.horario?`<p><b>Horário:</b> ${esc(p.horario)}</p>`:''}
@@ -203,13 +202,18 @@ role(){
   const ss=[...D.sessoes].sort((a,b)=>b.data.localeCompare(a.data)),sug=SUGESTOES.filter(i=>!minha(i)).map(manobra);
   return `<header class="topo"><h1>Meu rolê</h1><p>Sessões, manobras e metas: o progresso é seu, registrado por você.</p><button class="bt" data-a="novaSessao">Registrar sessão</button></header><div class="corpo">
   <section class="bloco"><h2>Ritmo das últimas 8 semanas</h2>${tot?`<p class="suave">${tot} ${tot===1?'sessão':'sessões'}, ${dur(mn)} de skate</p><div role="img" aria-label="Sessões por semana: ${sem.map(s=>s.n).join(', ')}"><div class="graf">${sem.map(s=>`<div>${s.n||''}<i style="height:${s.n/mx*82}%"></i></div>`).join('')}</div><div class="eixo">${sem.map(s=>`<span>${p2(s.a.getDate())}/${p2(s.a.getMonth()+1)}</span>`).join('')}</div></div>`:'<p class="vazio">Nenhuma sessão nas últimas 8 semanas. Depois do próximo rolê, registra aqui e o gráfico começa a contar sua história.</p>'}</section>
-  <section class="bloco"><h2>Sessões</h2>${ss.length?grupo(ss.map(s=>`<button class="linha" data-a="editarSessao" data-v="${esc(s.id)}"><span><b>${esc((pico(s.pico)||{nome:'Pico apagado'}).nome)}</b><small>${dataBr(s.data)} · ${dur(s.min)}${s.treino.length?'<br>'+esc(s.treino.join(', ')):''}${s.nota?'<br>'+esc(s.nota):''}</small></span></button>`).join('')):'<p class="vazio">Sua primeira sessão entra aqui. Sábado, 10h, shape na mão; depois é só registrar onde foi, quanto tempo e o que treinou.</p>'}</section>
+  <section class="bloco"><h2>Sessões</h2>${ss.length?grupo(ss.map(s=>`<button class="linha" data-a="editarSessao" data-v="${esc(s.id)}"><span><b>${esc((pico(s.pico)||{nome:'Pico apagado'}).nome)}</b><small>${dataBr(s.data)} · ${dur(s.min)}${s.treino.length?'<br>'+esc(s.treino.join(', ')):''}${s.nota?'<br>'+esc(s.nota):''}</small></span></button>`).join('')):'<p class="vazio">Sua primeira sessão entra aqui. Depois do rolê, é só registrar onde foi, quanto tempo e o que treinou.</p>'}</section>
   <section class="bloco"><h2>Manobras</h2>${D.manobras.length?`<p class="suave">Toca num status pra mover a manobra.</p>`+[1,0,2].map(st=>{const l=D.manobras.filter(m=>m.status===st);return l.length?`<h3>${STATUS[st]} · ${l.length}</h3>${grupo(l.map(m=>`<div class="linha" style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center"><span><b>${esc(m.nome)}</b><small>${esc(m.cat)}</small></span><span style="flex:none">${manobra(m.id)?`<button class="lk" data-a="manobra" data-v="${esc(m.id)}">Passos</button>`:''}<button class="x" data-a="tirarManobra" data-v="${esc(m.id)}" aria-label="Tirar ${esc(m.nome)} da lista">×</button></span></div>${seg(m.id,m.status)}</div>`).join(''))}`:''}).join(''):'<p class="vazio">Nenhuma manobra na lista ainda. Escolhe uma das sugestões abaixo ou escreve a sua: a lista é sua, do seu nível e do seu momento.</p>'}
   <form class="par" data-f="manobra" style="grid-template-columns:1fr auto"><input name="nome" maxlength="60" aria-label="Nome da manobra" placeholder="Escreve uma manobra"><button class="bt" style="width:auto">Adicionar</button></form>
   ${sug.length?`<h3>Sugestões pra adicionar</h3><div class="chips quebra">${sug.map(m=>`<button class="chip" data-a="sugestao" data-v="${m.id}">+ ${esc(m.nome)}</button>`).join('')}</div>`:''}</section>
-  <section class="bloco"><h2>Metas</h2><p class="suave">Uma meta de cada vez já move o rolê: conhecer um pico novo, fechar uma manobra, manter o sábado sagrado.</p>${D.metas.length?grupo(D.metas.map(m=>`<div class="meta"><button data-a="meta" data-v="${esc(m.id)}" role="checkbox" aria-checked="${m.feita}" aria-label="${esc(m.texto)}"><span class="cx ${m.feita?'on':''}">${m.feita?'✓':''}</span></button><span class="${m.feita?'feita':''}">${esc(m.texto)}</span><button class="x" data-a="tirarMeta" data-v="${esc(m.id)}" aria-label="Apagar meta">×</button></div>`).join('')):'<p class="vazio">Nenhuma meta ainda. Qual é a primeira? Pode ser simples: “andar em 3 picos novos até o fim do ano”.</p>'}
+  <section class="bloco"><h2>Metas</h2><p class="suave">Uma meta de cada vez já move o rolê: conhecer um pico novo, fechar uma manobra, andar toda semana.</p>${D.metas.length?grupo(D.metas.map(m=>`<div class="meta"><button data-a="meta" data-v="${esc(m.id)}" role="checkbox" aria-checked="${m.feita}" aria-label="${esc(m.texto)}"><span class="cx ${m.feita?'on':''}">${m.feita?'✓':''}</span></button><span class="${m.feita?'feita':''}">${esc(m.texto)}</span><button class="x" data-a="tirarMeta" data-v="${esc(m.id)}" aria-label="Apagar meta">×</button></div>`).join('')):'<p class="vazio">Nenhuma meta ainda. Qual é a primeira? Pode ser simples: “andar em 3 picos novos até o fim do ano”.</p>'}
   <form class="par" data-f="meta" style="grid-template-columns:1fr auto"><input name="texto" maxlength="140" aria-label="Nova meta" placeholder="Escreve uma meta"><button class="bt" style="width:auto">Adicionar</button></form></section>
-  <section class="bloco"><h2>Backup</h2><p class="suave">Seus registros ficam só neste celular. Salva uma cópia antes de trocar de aparelho.</p><div class="par"><button class="bt sec" data-a="exportar">Salvar cópia</button><button class="bt sec" data-a="importar">Restaurar cópia</button></div></section></div>`}
+  <section class="bloco"><h2>Backup</h2><p class="suave">Seus registros ficam só neste celular. Salva uma cópia antes de trocar de aparelho.</p><div class="par"><button class="bt sec" data-a="exportar">Salvar cópia</button><button class="bt sec" data-a="importar">Restaurar cópia</button></div></section>
+  <button class="lk sobre" data-a="sobre">Sobre o aplicativo</button></div>`},
+sobre(){
+  return `${barra('Sobre o aplicativo')}<div class="corpo"><section class="bloco"><h1>Sk8ing</h1><p>Picos de Salvador, manobras passo a passo, videoaulas e o registro do seu rolê.</p>
+  <p>Criado por <b>Salomão Brito</b>.<br>© 2026 Salomão Brito. Todos os direitos reservados.</p>
+  <p class="suave">Vídeos, fotos e marcas de terceiros pertencem aos seus donos. Previsão do tempo: Open-Meteo.com.</p><p class="suave">Versão 1.3</p></section></div>`}
 };
 
 /* ---------- Folha (formulários e confirmação) ---------- */
@@ -263,7 +267,7 @@ function apagar(texto,fn){const antes=JSON.stringify(D);fn();if(salvar())avisar(
 function atualizarReg(){const v=atual(),e=$('#reg');if(e&&v.t==='pico')e.innerHTML=blocoRegistro(v.id);else if(e&&v.t==='manobra'){const m=minha(v.id);e.innerHTML=seg(v.id,m?m.status:-1)}else pintar()}
 const buscarVideos=q=>navegar('https://m.youtube.com/results?search_query='+encodeURIComponent(q),'Busca: '+q);
 const A={
-  aba:d=>aba(d.v),voltar,filtro(d){F[d.g]=d.v;const c=$('.chips'),x=c.scrollLeft;pintar();$('.chips').scrollLeft=x},
+  aba:d=>aba(d.v),voltar,sobre:()=>ir({t:'sobre'}),filtro(d){F[d.g]=d.v;const c=$('.chips'),x=c.scrollLeft;pintar();$('.chips').scrollLeft=x},
   pico:d=>ir({t:'pico',id:d.v}),manobra(d){if(d.troca)pilha.pop();ir({t:'manobra',id:d.v})},
   video(d){ir({t:'video',id:d.v})},
   assistir(d){const v=video(d.v);navegar(v.fonte==='Instagram'?v.url+'embed/':v.url,v.titulo)},

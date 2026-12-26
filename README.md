@@ -14,3 +14,5 @@ App Android com os picos de skate de Salvador, 29 manobras passo a passo, 15 vid
 - `node tests/ui.js`: testes da interface (Playwright).
 
 A chave de assinatura (`chave-assinatura.jks`) não fica no repositório. Coloque-a na raiz antes de compilar: um APK assinado com outra chave não atualiza o app já instalado. Aumente `VERSION_CODE` a cada versão.
+
+© 2026 Salomão Brito. Todos os direitos reservados.

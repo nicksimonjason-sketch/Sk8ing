@@ -86,3 +86,4 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 #aviso{position:fixed;left:16px;right:16px;bottom:78px;z-index:30;background:var(--amarelo);color:#161D2B;border-radius:10px;padding:6px 8px 6px 16px;min-height:50px;font-weight:600;display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 #aviso.on{display:flex}#aviso button{padding:8px 12px;text-decoration:underline;font-weight:700;min-height:40px}
 @media(min-width:700px){.corpo,.topo{padding-left:max(20px,calc(50vw - 340px));padding-right:max(20px,calc(50vw - 340px))}}
+.lk.sobre{justify-self:center;color:var(--suave);font-weight:400;font-size:14px;text-decoration:none}
